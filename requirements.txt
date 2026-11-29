@@ -1,0 +1,7 @@
+pydantic
+pytest
+pytest-cov
+hypothesis
+flake8
+black
+tzdata

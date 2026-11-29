@@ -1,10 +1,10 @@
-import argparse
-import datetime
-import json
 from pprint import pprint
 import sys
-from task import Task, TaskList
-from zoneinfo import ZoneInfo
+
+from parser import init_parser
+from time_helpers import USWEST_TZ, time_now
+from task import Task
+
 
 def main():
     """
@@ -16,36 +16,13 @@ def main():
       - mark-done <ID>
       - list [done, todo, in-progress] -> output tasks by status (id, description, status, createdAt, updatedAt)
     """
-    parser = argparse.ArgumentParser(
-        prog='task_cli',
-        description='Track tasks and manage to-do list')
-
-    subparser = parser.add_subparsers()
-    parser_add = subparser.add_parser('add')
-    parser_add.add_argument('add_type', default=argparse.SUPPRESS)
-    parser_update = subparser.add_parser('update')
-    parser_update.add_argument('update_type', nargs=2, default=argparse.SUPPRESS)
-    parser_delete = subparser.add_parser('delete')
-    parser_delete.add_argument('delete_type', type=int, default=argparse.SUPPRESS)
-    parser_mark_in_progress = subparser.add_parser('mark-in-progress')
-    parser_mark_in_progress.add_argument('mark-in-progress_type', type=int, default=argparse.SUPPRESS)
-    parser_mark_done = subparser.add_parser('mark-done')
-    parser_mark_done.add_argument('mark-done_type', type=int, default=argparse.SUPPRESS)
-    parser_list = subparser.add_parser('list')
-    parser_list.add_argument('list_type', nargs='?', choices=['done', 'todo', 'in-progress'], const=None)
+    parser = init_parser(prog='task_cli')
 
     if len(sys.argv) < 2:
         parser.print_help()
         exit()
     command = parser.parse_args(sys.argv[1:])
-    tasks = []
-    try:
-        with open('tasks.json', 'x') as f:
-            f.write('[]')
-    except FileExistsError:
-        tasks = json.load(open('tasks.json', 'r'))
-
-    time_zone = ZoneInfo('America/Los_Angeles')
+    tasks = Task.read_tasks()
 
     prev_tasks_len = len(tasks)
     next_id = 0 if not tasks else (tasks[-1].get('task_id') + 1)
@@ -53,7 +30,7 @@ def main():
     match sys.argv[1]:
         case 'add':
             description = sys.argv[2]
-            created_at = datetime.datetime.now(time_zone).isoformat()
+            created_at = time_now(USWEST_TZ)
             task_id = next_id
             new_task = Task(task_id=task_id, description=description, status='todo', created_at=created_at)
             next_id += 1
@@ -67,7 +44,7 @@ def main():
             for t in tasks:
                 if t.get('task_id') == task_id:
                     t['description'] = description
-                    t['updated_at'] = datetime.datetime.now(time_zone).isoformat()
+                    t['updated_at'] = time_now(USWEST_TZ)
                     print(f'Task updated successfully (ID: {task_id})')
                     has_changed = True
                     break
@@ -87,7 +64,7 @@ def main():
             for t in tasks:
                 if t.get('task_id') == task_id:
                     t['status'] = status
-                    t['updated_at'] = datetime.datetime.now(time_zone).isoformat()
+                    t['updated_at'] = time_now(USWEST_TZ)
                     print(f'Task marked in progress successfully (ID: {task_id})')
                     has_changed = True
                     break
@@ -100,7 +77,7 @@ def main():
             for t in tasks:
                 if t.get('task_id') == task_id:
                     t['status'] = status
-                    t['updated_at'] = datetime.datetime.now(time_zone).isoformat()
+                    t['updated_at'] = time_now(USWEST_TZ)
                     print(f'Task marked done successfully (ID: {task_id})')
                     has_changed = True
                     break
@@ -116,10 +93,7 @@ def main():
                     pprint(t)
 
     if has_changed:
-        list_tasks = TaskList(tasks)
-        json_str = list_tasks.model_dump_json(exclude_none=True, exclude_unset=True)
-        with open('tasks.json', 'w') as f:
-            f.write(json_str)
+        Task.write_tasks(tasks)
 
 if __name__ == "__main__":
     main()
