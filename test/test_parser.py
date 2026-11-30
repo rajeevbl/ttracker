@@ -1,6 +1,6 @@
 import pytest
 from argparse import ArgumentError
-from ..parser import init_parser, COMMAND_NAMES, LIST_OPTIONS
+from parser import init_parser, COMMAND_NAMES, LIST_OPTIONS
 
 def test_non_command_name():
     parser = init_parser(exit_on_error=False)

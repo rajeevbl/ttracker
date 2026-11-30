@@ -1,6 +1,6 @@
-import json
 from typing import List
 from pydantic import BaseModel, RootModel
+from pathlib import Path
 
 JSON_FILE_NAME = 'tasks.json'
 
@@ -13,13 +13,14 @@ class Task(BaseModel):
 
     @staticmethod
     def read_tasks(file_name: str = JSON_FILE_NAME) -> List[Task]:
-        tasks = []
         try:
             with open(file_name, 'x') as f:
                 f.write('[]')
         except FileExistsError:
-            tasks = json.load(open(file_name, 'r'))
-        return tasks
+            json_bytes = Path(file_name).read_bytes()
+            task_list = TaskList.model_validate_json(json_bytes)
+            return task_list.root
+        return []
 
     @staticmethod
     def write_tasks(tasks: List[Task], file_name: str = JSON_FILE_NAME):
